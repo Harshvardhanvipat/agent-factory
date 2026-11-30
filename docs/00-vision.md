@@ -13,8 +13,15 @@ Agent Factory is an internal platform that gives squads:
 4. **Guardrails and evidence**: permissions, logging and audit trails a risk partner can trust.
 
 ## First customer product
-A cited Q&A assistant over the public Australian Information Security Manual (ISM).
+A cricket assistant that answers two kinds of question (see ADR 0002):
+- **Stats**, such as "Most Test wickets at Lord's since 2015?", answered by tool calls over
+  Cricsheet ball-by-ball match data.
+- **Rules**, such as "Is it out if a catch comes off the helmet?", answered from my own
+  rule notes with Law-number citations.
+
 It is the first "skill" released through the factory and the testbed for the eval harness.
+The domain is cricket; the platform standards (evals, guardrails, audit, cost) are those of
+a regulated organisation.
 
 ## Users
 - Squad engineers (install and use skills)
