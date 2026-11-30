@@ -1,0 +1,24 @@
+# secrets - never commit these
+.env
+.env.*
+*.pem
+*.key
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# node
+node_modules/
+
+# terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# os / editor
+.DS_Store
+.idea/
+.vscode/
