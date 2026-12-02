@@ -55,12 +55,15 @@ flowchart LR
 ```
 
 ## Components
+For the inside of a single service, see that service's README (e.g.
+[cricket-api](../services/cricket-api/README.md#inside-the-service)).
+
 | Component | Responsibility | Status |
 |---|---|---|
 | Match data loader | Download Cricsheet JSON, load into the stats database | not started |
 | Rules ingestion | Chunk and embed my rule notes | not started |
 | MCP stats tools | Read-only queries over the stats database | not started |
-| Q and A API | Route to stats tools or rules retrieval, answer, cite | not started |
+| Q and A API | Route to stats tools or rules retrieval, answer, cite | skeleton done (#2), see [services/cricket-api](../services/cricket-api/README.md) |
 | Eval harness | Datasets, runner, LLM judge, regression gate | not started |
 | Release pipeline | Tests, security scans, eval gate, promotion | not started |
 | Control tower | Adoption, quality, cost, SLO view | not started |
