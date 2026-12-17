@@ -2,16 +2,14 @@
 # Security scanning (SAST, SCA, container, secrets) is tracked separately in #13.
 name: cricket-api CI
 
+# No `paths:` filter on purpose. `check` is a required status check on main, and a
+# workflow skipped by a path filter never reports, so the PR waits forever. Instead the
+# workflow always runs and the `changes` job decides whether `check` has work to do.
+# A job skipped by `if:` reports as passing, so docs-only PRs can merge.
 on:
   pull_request:
-    paths:
-      - "services/cricket-api/**"
-      - ".github/workflows/cricket-api-ci.yml"
   push:
     branches: [main]
-    paths:
-      - "services/cricket-api/**"
-      - ".github/workflows/cricket-api-ci.yml"
 
 # Least privilege: the job only needs to read the code.
 permissions:
@@ -23,7 +21,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      api: ${{ steps.diff.outputs.api }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # full history, so the diff can find the merge base
+
+      - name: Did cricket-api or this workflow change?
+        id: diff
+        env:
+          # SHAs come from the event payload via env, never pasted into the script,
+          # so nothing user-controlled is interpolated into shell (script injection).
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          changed=$(git diff --name-only "$BASE...$HEAD")
+          echo "$changed"
+          if grep -qE '^(services/cricket-api/|\.github/workflows/cricket-api-ci\.yml$)' <<<"$changed"; then
+            echo "api=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "api=false" >> "$GITHUB_OUTPUT"
+          fi
+
   check:
+    needs: changes
+    # Fail safe: if `changes` itself fails, run the checks rather than skip them.
+    # Otherwise a broken diff step would skip `check`, which counts as passing.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.api == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
