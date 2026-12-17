@@ -14,7 +14,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 LawNumber = Annotated[int, Field(ge=1, le=42, description="MCC Law number, 1-42")]
 Title = Annotated[str, Field(min_length=1, max_length=200)]
 Body = Annotated[str, Field(min_length=1, max_length=10_000)]
-Tags = Annotated[list[str], Field(max_length=20)]
+# Bound each tag as well as the list: otherwise 20 tags of 1 MB each pass validation.
+Tag = Annotated[str, Field(min_length=1, max_length=50)]
+Tags = Annotated[list[Tag], Field(max_length=20)]
 
 
 class _StrictModel(BaseModel):

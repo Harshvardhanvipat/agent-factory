@@ -107,6 +107,10 @@ def test_malformed_id_returns_422(client: TestClient) -> None:
         {"title": "   "},  # whitespace only (stripped to empty)
         {"id": "00000000-0000-0000-0000-000000000000"},  # server-owned field
         {"unexpected": "field"},  # typo protection
+        {"tags": [""]},  # empty tag
+        {"tags": ["   "]},  # whitespace-only tag (stripped to empty)
+        {"tags": ["x" * 51]},  # tag over 50 characters
+        {"tags": [f"t{i}" for i in range(21)]},  # more than 20 tags
     ],
 )
 def test_create_rejects_invalid_input(
@@ -130,3 +134,16 @@ def test_patch_rejects_explicit_null(client: TestClient, note_payload: dict[str,
 
     assert response.status_code == 422
     assert client.get(f"/rule-notes/{created['id']}").json()["title"] == note_payload["title"]
+
+
+def test_create_accepts_tag_at_max_length(client: TestClient, note_payload: dict[str, Any]) -> None:
+    # Boundary: 50 characters is allowed, 51 is not (see the invalid cases above).
+    note = _create(client, {**note_payload, "tags": ["x" * 50]})
+    assert note["tags"] == ["x" * 50]
+
+
+def test_patch_rejects_invalid_tag(client: TestClient, note_payload: dict[str, Any]) -> None:
+    # RuleNoteUpdate reuses the same Tags type, so PATCH must enforce the limit too.
+    created = _create(client, note_payload)
+    response = client.patch(f"/rule-notes/{created['id']}", json={"tags": ["x" * 51]})
+    assert response.status_code == 422
