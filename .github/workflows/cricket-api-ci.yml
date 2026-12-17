@@ -1,0 +1,58 @@
+# Basic quality gate for services/cricket-api: lint, format, types, tests.
+# Security scanning (SAST, SCA, container, secrets) is tracked separately in #13.
+name: cricket-api CI
+
+on:
+  pull_request:
+    paths:
+      - "services/cricket-api/**"
+      - ".github/workflows/cricket-api-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "services/cricket-api/**"
+      - ".github/workflows/cricket-api-ci.yml"
+
+# Least privilege: the job only needs to read the code.
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the run that is now out of date.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: services/cricket-api
+    steps:
+      # Actions are pinned to commit SHAs: a tag can be moved to malicious code, a SHA cannot.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: services/cricket-api/uv.lock
+
+      # --locked fails if uv.lock is out of date with pyproject.toml, so CI tests
+      # exactly the dependency versions that were reviewed.
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Format
+        run: uv run ruff format --check .
+
+      - name: Type check
+        run: uv run mypy src tests
+
+      - name: Test
+        run: uv run pytest
