@@ -21,6 +21,9 @@ packages = ["src/cricket_api"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+# Any warning fails the run, so deprecations get fixed when they appear
+# instead of scrolling past unread.
+filterwarnings = ["error"]
 
 # ---------- ruff (lint + format) ----------
 [tool.ruff]
@@ -44,7 +47,7 @@ plugins = ["pydantic.mypy"]
 
 [dependency-groups]
 dev = [
-    "httpx>=0.29.0",
+    "httpx2>=2.18.1",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
