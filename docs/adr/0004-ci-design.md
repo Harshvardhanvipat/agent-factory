@@ -20,11 +20,17 @@ Constraints:
    - Pros: one file, simple to start.
    - Cons: every PR runs everything; Python and Node steps tangle together; a slow or flaky
      service blocks unrelated work.
-2. **One workflow per service, filtered by path (chosen)**
-   - Pros: each service owns its gate; a PR only runs what it touches; easy to read.
-   - Cons: some duplicated YAML across services; a change to shared code needs its path
-     added to each filter.
-3. **Reusable workflow called by thin per-service workflows**
+2. **One workflow per service, `paths:` filter on the trigger**
+   - Pros: each service owns its gate; a PR only runs what it touches; easiest YAML.
+   - Cons: **incompatible with a required check.** A workflow skipped by a path filter
+     never reports its check, so a PR that does not touch the service waits forever.
+     (This was the first version; found when turning on branch protection.)
+3. **One workflow per service, always triggered, job skipped by a `changes` job (chosen)**
+   - Pros: same per-service ownership; the required check always reports (a job skipped
+     by `if:` counts as passing); no third-party path-filter action needed (`git diff`).
+   - Cons: a few seconds of runner time on unrelated PRs; slightly more YAML; the skip
+     must fail safe (see Decision).
+4. **Reusable workflow called by thin per-service workflows**
    - Pros: no duplication.
    - Cons: more indirection than one service justifies today.
 
@@ -32,9 +38,14 @@ CI system: **GitHub Actions**, because the code and PRs already live on GitHub a
 no extra infrastructure. Jenkins or GitLab CI would add a server or a migration for no gain.
 
 ## Decision
-- `.github/workflows/cricket-api-ci.yml`, triggered on PRs and pushes to `main` that change
-  `services/cricket-api/**` or the workflow file itself.
-- Steps: `uv sync --locked`, `ruff check`, `ruff format --check`, `mypy src tests`, `pytest`.
+- `.github/workflows/cricket-api-ci.yml`, triggered on every PR and every push to `main`.
+  A `changes` job diffs the change; the `check` job runs only if `services/cricket-api/**`
+  or the workflow file changed.
+- The skip fails safe: `check` also runs if the `changes` job fails, so a broken diff can
+  never produce a green PR with nothing tested.
+- `check` is a required status check on `main` (ruleset `protect-main`, pinned to the
+  GitHub Actions app), with "branch must be up to date" on.
+- Steps in `check`: `uv sync --locked`, `ruff check`, `ruff format --check`, `mypy src tests`, `pytest`.
 - Hardening:
   - `permissions: contents: read` - the token cannot push, comment or publish.
   - Third-party actions pinned to a full commit SHA, with the version as a comment.
@@ -52,5 +63,6 @@ no extra infrastructure. Jenkins or GitLab CI would add a server or a migration 
 - Harder: warnings-as-errors means a dependency upgrade can break the build with no code
   change. That is the point, but it costs time.
 - Harder: SHA pins do not update themselves; they need Dependabot or Renovate (#13).
-- Revisit: move to a reusable workflow when the third service arrives. Make the check
-  required on `main` with branch protection (a GitHub setting, not a file).
+- Harder: "branch must be up to date" means clicking "Update branch" whenever `main` moves.
+- Revisit: move to a reusable workflow when the third service arrives; then one required
+  aggregate check is simpler than one per service.

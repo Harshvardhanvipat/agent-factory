@@ -26,5 +26,10 @@ One entry per week: what I built, what failed, what I measured, what I would cha
 - Measured: 20 to 27 tests, still under 0.2 s locally.
 - Would change: put CI in the first PR of a service, not after it. Docs drifted the moment
   CI existed (the architecture status table), so docs updates are now a PR checklist item.
+- Protected `main` with a ruleset (`protect-main`): PR required, CI `check` required and up
+  to date, no force push or deletion, no bypass.
+- Learned: a required check plus a `paths:` filter deadlocks docs-only PRs - the skipped
+  workflow never reports. Fixed by always running the workflow and skipping the job with
+  `if:` (skipped jobs count as passing), with a fail-safe so a broken diff runs the checks.
 - Wrote the engineering docs: software design, CI/CD, placeholders for observability and
   deployment, and an interview guide.

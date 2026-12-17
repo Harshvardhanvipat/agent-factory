@@ -156,8 +156,9 @@ read-only token and SHA-pinned actions. CD is planned. Details:
 [04-ci-cd.md](04-ci-cd.md), [ADR 0004](adr/0004-ci-design.md).
 
 **What a senior engineer would criticise (and my answer)**
-- *"The check isn't required to merge."* - Right; branch protection on `main` is the next
-  step and is a repo setting.
+- *"Your skip logic could fail open."* - If the `changes` job fails, `check` would be
+  skipped, and skipped counts as passing. So `check` also runs when `changes` fails, not
+  only when it finds changes. When in doubt, test.
 - *"No security scanning."* - Deliberately split into #13 so this PR stayed reviewable.
   GitGuardian already covers secrets on PRs.
 - *"SHA pins go stale."* - Yes; Dependabot or Renovate in #13 will raise update PRs.
@@ -177,6 +178,23 @@ read-only token and SHA-pinned actions. CD is planned. Details:
 - *Why one workflow per service?* - A PR only runs what it touches, and each service owns
   its gate. I accept some duplicated YAML and will move to a reusable workflow at the
   third service.
+- *How is `main` protected?* - A repository ruleset, `protect-main`: PR required, the CI
+  `check` must pass and the branch must be up to date, no force pushes, no deletion, no
+  bypass - it applies to me too. 0 required approvals because I am the only developer and
+  GitHub will not let you approve your own PR; in a team I would require 1 plus CODEOWNERS.
+- *Rulesets or classic branch protection?* - Rulesets: the newer model, several can layer
+  on one branch, readable by anyone with read access, and an "Evaluate" mode shows what a
+  rule would block before enforcing it.
+- *What goes wrong with required checks in a monorepo?* - If the workflow has a `paths:`
+  filter, a PR that does not touch those paths never gets the check, and it waits forever
+  on "Expected". Skip the job with `if:` instead of skipping the workflow; a skipped job
+  counts as passing.
+- *Why pin the required check to the GitHub Actions app?* - The rule matches on the check
+  name. Without the app pinned, any integration - or anyone with write access calling the
+  statuses API - could post a green status called `check`.
+- *What is script injection in GitHub Actions?* - `${{ }}` expressions are pasted into
+  the shell script before it runs, so a PR title or branch name containing shell code
+  becomes code. Pass event values through `env:` and quote them as shell variables.
 
 ---
 

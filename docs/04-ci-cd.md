@@ -39,6 +39,15 @@ flowchart LR
 
 File: [`.github/workflows/cricket-api-ci.yml`](../.github/workflows/cricket-api-ci.yml)
 
+Two jobs:
+
+| Job | What it does |
+|---|---|
+| `changes` (~3 s) | `git diff --name-only base...head`; outputs `api=true` if `services/cricket-api/**` or the workflow file changed |
+| `check` (~15 s) | Runs the steps below, only when `changes` says `api=true`. This is the **required** check on `main` |
+
+Steps in `check`:
+
 | Step | Command | What it catches |
 |---|---|---|
 | Install | `uv sync --locked` | `uv.lock` out of date with `pyproject.toml`; CI installs exactly the reviewed versions |
@@ -50,11 +59,21 @@ File: [`.github/workflows/cricket-api-ci.yml`](../.github/workflows/cricket-api-
 CI runs **the same commands** a developer runs locally (see the service README). If CI is
 red, the same command reproduces it on a laptop.
 
-### Triggers
-- `pull_request` and `push` to `main`, **only** when `services/cricket-api/**` or the
-  workflow file changes. A docs-only PR does not run Python checks.
+### Triggers: why there is no `paths:` filter
+- The workflow runs on **every** `pull_request` and every `push` to `main`.
+- It used to have a `paths:` filter. But `check` is a required status check, and when a
+  path filter skips a whole workflow, the check **never reports**. GitHub shows it as
+  "Expected - Waiting for status" forever, and a docs-only PR can never merge.
+- The fix is the standard monorepo pattern: skip the **job**, not the workflow. A job
+  skipped by an `if:` condition reports as passing, so the required check is satisfied.
+- **Fail safe:** `check` runs if `changes` succeeded and found changes, **or if `changes`
+  failed**. Without that, a broken diff step would skip `check`, which counts as passing -
+  a fail-open hole where nothing is tested but the PR goes green.
+- The base and head SHAs reach the script through `env:`, not `${{ }}` inside `run:`, so
+  nothing from the event is pasted into shell code (GitHub Actions script injection).
 
 ### Speed
+- A docs-only PR costs one ~3 s `changes` job; `check` is skipped.
 - `setup-uv` caches packages keyed on `uv.lock`. A warm run takes about 15 seconds.
 - `concurrency` cancels an older run when a new commit is pushed to the same branch.
 
@@ -82,9 +101,32 @@ trusting it:
    that repo's `publish.yml` workflow, not by someone's laptop.
 4. The SHA-256 hash in `uv.lock` matches the wheel on PyPI.
 
-## 4. Merge policy
-- Every change goes through a PR using [the PR template](../.github/pull_request_template.md).
-- **Planned (GitHub setting):** branch protection on `main` requiring the `check` job to pass.
+## 4. Merge policy: the `protect-main` ruleset
+
+`main` is protected by a repository **ruleset** named `protect-main` (Settings → Rules →
+Rulesets), created 2026-12-17. Rulesets are GitHub's newer replacement for classic branch
+protection: several can apply at once, they can be viewed by anyone with read access, and
+they can be set to "Evaluate" mode to test a rule before enforcing it.
+
+| Rule | Setting | Why |
+|---|---|---|
+| Target | default branch (`~DEFAULT_BRANCH`) | Follows `main` even if it is renamed |
+| Require a pull request | 0 approvals | Every change goes through a PR and CI. 0 approvals because I am the only developer and GitHub does not let you approve your own PR |
+| Require status checks | `check`, from the GitHub Actions app only | Pinning the source app (`integration_id` 15368) stops any other app or a manually posted status called `check` from satisfying it |
+| Require branch up to date | on (strict) | The PR is tested against the latest `main`, not a stale one. Cost: click "Update branch" when `main` moves |
+| Block force pushes | on | History on `main` cannot be rewritten |
+| Block deletion | on | `main` cannot be deleted |
+| Bypass list | empty | Applies to me too. In an emergency, I would edit the ruleset - which is itself logged |
+
+How it was created (from the terminal; the same thing can be clicked in the UI):
+
+```bash
+gh api -X POST repos/{owner}/{repo}/rulesets --input ruleset.json
+gh api repos/{owner}/{repo}/rules/branches/main     # verify what applies to main
+```
+
+Other habits:
+- Every change uses [the PR template](../.github/pull_request_template.md).
 - Commits are small and single-purpose (fix, refactor, ci, docs), so each one can be
   explained and reverted on its own.
 
@@ -97,6 +139,6 @@ trusting it:
 | Build and deploy | #12 | Container image, Terraform for infrastructure, Argo CD GitOps deploy to Kubernetes |
 
 ## 6. Known gaps
-- The check is not yet *required* to merge (branch protection not set).
+- GitGuardian runs on PRs but is not a *required* check yet.
 - Pins do not update automatically until Dependabot or Renovate is added (#13).
 - One workflow per service duplicates YAML; move to a reusable workflow at the third service.
