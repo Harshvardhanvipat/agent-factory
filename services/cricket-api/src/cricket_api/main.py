@@ -5,6 +5,8 @@ empty storage (no state leaking between tests), and so we can build the app with
 different settings or dependencies per environment.
 """
 
+from importlib.metadata import version
+
 from fastapi import FastAPI
 
 from cricket_api.config import Settings
@@ -20,7 +22,8 @@ def create_app(
 
     app = FastAPI(
         title="Cricket API",
-        version="0.1.0",
+        # Single source of truth is pyproject.toml; read it from the installed package.
+        version=version("cricket-api"),
         description=(
             "Cricket stats and rules assistant - first customer of Agent Factory. "
             "Match data from Cricsheet (cricsheet.org), licensed under ODC-By 1.0."
