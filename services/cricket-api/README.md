@@ -17,13 +17,17 @@ uv run uvicorn cricket_api.main:create_app --factory --reload
 
 Then open http://localhost:8000/docs for the interactive OpenAPI docs.
 
-## Quality gate (what CI will run)
+## Quality gate (what CI runs)
 
 ```bash
 uv run pytest                                          # tests
 uv run ruff check . && uv run ruff format --check .    # lint + formatting
 uv run mypy src tests                                  # strict type checking
 ```
+
+CI runs exactly these on every PR that touches this service:
+[`.github/workflows/cricket-api-ci.yml`](../../.github/workflows/cricket-api-ci.yml),
+explained in [docs/04-ci-cd.md](../../docs/04-ci-cd.md).
 
 ## Configuration
 

@@ -19,7 +19,7 @@ organisation would expect.
 
 | Path | What lives there |
 |---|---|
-| `docs/` | Vision, PRD, architecture, ADRs (decision records), learning log |
+| `docs/` | Vision, PRD, architecture, software design, CI/CD, ADRs (decision records), learning log, [interview guide](docs/interview-guide.md) |
 | `services/` | Application code (first customer: a cricket stats and rules assistant, see ADR 0002) |
 | `skills/` | Claude Code skills and plugins published through the factory |
 | `evals/` | Eval datasets, runner and LLM-judge harness |
