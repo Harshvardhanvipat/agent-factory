@@ -112,6 +112,7 @@ they can be set to "Evaluate" mode to test a rule before enforcing it.
 |---|---|---|
 | Target | default branch (`~DEFAULT_BRANCH`) | Follows `main` even if it is renamed |
 | Require a pull request | 0 approvals | Every change goes through a PR and CI. 0 approvals because I am the only developer and GitHub does not let you approve your own PR |
+| Require conversation resolution | on | Every review comment thread must be resolved before merge, so feedback cannot be silently ignored |
 | Require status checks | `check`, from the GitHub Actions app only | Pinning the source app (`integration_id` 15368) stops any other app or a manually posted status called `check` from satisfying it |
 | Require branch up to date | on (strict) | The PR is tested against the latest `main`, not a stale one. Cost: click "Update branch" when `main` moves |
 | Block force pushes | on | History on `main` cannot be rewritten |
@@ -124,6 +125,14 @@ How it was created (from the terminal; the same thing can be clicked in the UI):
 gh api -X POST repos/{owner}/{repo}/rulesets --input ruleset.json
 gh api repos/{owner}/{repo}/rules/branches/main     # verify what applies to main
 ```
+
+Note: **Settings → Branches** (classic branch protection) shows nothing for `main`, and
+`GET /branches/main/protection` returns "Branch not protected". Both only report classic
+rules. Rulesets are under **Settings → Rules → Rulesets**. Do not add a classic rule as
+well: two sources of truth for the same policy drift apart.
+
+Repository setting: **Automatically delete head branches** is on. GitHub deletes a PR's
+branch when it merges, and re-targets any PR stacked on it to `main`.
 
 Other habits:
 - Every change uses [the PR template](../.github/pull_request_template.md).
