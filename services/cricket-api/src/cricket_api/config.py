@@ -10,9 +10,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    # env_prefix: APP_ENV sets `env`, APP_LOG_LEVEL sets `log_level`, and so on.
+    # env_prefix: APP_ENV sets `env`, and so on for future settings.
     # The prefix avoids clashing with unrelated variables in the container.
     model_config = SettingsConfigDict(env_prefix="APP_")
 
+    # Only settings the code actually reads live here. A log level arrives with
+    # structured logging (#15); until then uvicorn's --log-level covers it.
     env: Literal["local", "test", "dev", "prod"] = "local"
-    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"

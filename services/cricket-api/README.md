@@ -32,7 +32,6 @@ Environment variables, prefix `APP_`. No secrets in the repo.
 | Variable | Default | Values |
 |---|---|---|
 | `APP_ENV` | `local` | `local`, `test`, `dev`, `prod` |
-| `APP_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` |
 
 ## API
 
