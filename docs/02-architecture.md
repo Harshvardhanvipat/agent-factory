@@ -54,9 +54,17 @@ flowchart LR
   RP --> CT
 ```
 
+## Where to read more
+| Doc | Covers |
+|---|---|
+| [03-software-design.md](03-software-design.md) | Layers, patterns, validation, request flow, test strategy |
+| [04-ci-cd.md](04-ci-cd.md) | CI pipeline, supply-chain controls, planned CD |
+| [05-observability.md](05-observability.md) | Planned (#15) |
+| [06-deployment.md](06-deployment.md) | Planned (#12) |
+| [interview-guide.md](interview-guide.md) | Talking points and likely questions per topic |
+| [cricket-api README](../services/cricket-api/README.md#inside-the-service) | One service, file by file |
+
 ## Components
-For the inside of a single service, see that service's README (e.g.
-[cricket-api](../services/cricket-api/README.md#inside-the-service)).
 
 | Component | Responsibility | Status |
 |---|---|---|
@@ -65,7 +73,7 @@ For the inside of a single service, see that service's README (e.g.
 | MCP stats tools | Read-only queries over the stats database | not started |
 | Q and A API | Route to stats tools or rules retrieval, answer, cite | skeleton done (#2), see [services/cricket-api](../services/cricket-api/README.md) |
 | Eval harness | Datasets, runner, LLM judge, regression gate | not started |
-| Release pipeline | Tests, security scans, eval gate, promotion | not started |
+| Release pipeline | Tests, security scans, eval gate, promotion | CI quality gate done (#22, [04-ci-cd.md](04-ci-cd.md)); scans, eval gate not started |
 | Control tower | Adoption, quality, cost, SLO view | not started |
 | Infra | Terraform, Kubernetes, Argo CD | not started |
 
